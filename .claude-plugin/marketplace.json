@@ -1,0 +1,16 @@
+{
+  "name": "cross-model-agents",
+  "owner": { "name": "Veer376" },
+  "metadata": {
+    "description": "Hand work from Claude to Codex (GPT) and Antigravity (Gemini) agents, spread across your own accounts."
+  },
+  "plugins": [
+    {
+      "name": "cross-model-agents",
+      "source": "./plugins/cross-model-agents",
+      "description": "Delegate, review and fan out work to Codex and Antigravity agents from Claude Code, with an account pool, automatic moves at usage limits and a local page to watch it all.",
+      "category": "productivity",
+      "keywords": ["codex", "gemini", "antigravity", "subagents", "delegation", "review"]
+    }
+  ]
+}

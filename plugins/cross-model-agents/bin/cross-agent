@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""Launcher for `cross-agent`: finds the package next to this file and runs it."""
+import os
+import sys
+
+if sys.version_info < (3, 9):
+    sys.exit("cross-agent: needs Python 3.9 or newer (found %d.%d); see SETUP.md" % sys.version_info[:2])
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib", "cross_agent"))
+from cli import main  # noqa: E402
+
+sys.exit(main(sys.argv[1:]))

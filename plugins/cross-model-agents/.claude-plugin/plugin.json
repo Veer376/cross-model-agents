@@ -1,0 +1,9 @@
+{
+  "name": "cross-model-agents",
+  "description": "Hand work from Claude to Codex (OpenAI GPT) and Antigravity (Google Gemini) agents, spread across your own accounts, with a local page to watch them.",
+  "author": { "name": "Veer376" },
+  "homepage": "https://veer376.github.io/cross-model-agents/",
+  "repository": "https://github.com/Veer376/cross-model-agents",
+  "license": "MIT",
+  "keywords": ["codex", "gemini", "antigravity", "subagents", "delegation"]
+}
