@@ -61,18 +61,27 @@ def checks() -> list[dict]:
     if not agy_version:
         add("agy", "optional", "Antigravity (agy) not installed",
             "optional, for Gemini jobs: `curl -fsSL https://antigravity.google/cli/install.sh | bash`, "
-            "then run `agy` once in a terminal to sign in")
+            "then sign in for cross-agent: `cross-agent accounts --agy login` in a terminal")
     else:
         import agy_accounts
-        entry = agy_accounts.check_all([1]).get("1") or {}
-        if entry.get("disabled"):
-            add("agy", "warn", f"Antigravity CLI {agy_version}: Google has disabled this account ({entry['disabled']})",
-                "Gemini jobs need another Google account: `cross-agent accounts --agy add`")
-        elif entry.get("windows"):
-            add("agy", "ok", f"Antigravity CLI {agy_version}" + (f": {entry['email']}" if entry.get("email") else ""))
+        numbers = agy_accounts.signed_in()
+        entries = [entry for entry in (agy_accounts.check_all(numbers) if numbers else {}).values()
+                   if entry]
+        working = [entry for entry in entries if entry.get("windows") and not entry.get("disabled")]
+        emails = ", ".join(entry["email"] for entry in working if entry.get("email"))
+        if working:
+            add("agy", "ok", f"Antigravity CLI {agy_version}: {len(working)} account{'s' * (len(working) > 1)}"
+                + (f" ({emails})" if emails else ""))
+        elif any(entry.get("disabled") for entry in entries):
+            add("agy", "warn", f"Antigravity CLI {agy_version}: Google has disabled every signed-in account",
+                "Gemini jobs need another Google account: `cross-agent accounts --agy login` in a terminal")
+        elif numbers:
+            add("agy", "warn", f"Antigravity CLI {agy_version}: couldn't check the signed-in accounts",
+                "run `cross-agent accounts --agy check`; if one is signed out: `cross-agent accounts --agy login N`")
         else:
-            add("agy", "optional", f"Antigravity CLI {agy_version}, not signed in (or couldn't check)",
-                "optional, for Gemini jobs: run `agy` once in a terminal, sign in with Google, then `/exit`")
+            add("agy", "optional", f"Antigravity CLI {agy_version}, no account signed in for cross-agent",
+                "optional, for Gemini jobs: `cross-agent accounts --agy login` in a terminal, sign in with Google, "
+                "paste the code, then `/exit`. This sign-in is cross-agent's own; the Antigravity app's login isn't used")
     on_path = shutil.which("cross-agent")
     add("path", "ok" if on_path else "optional",
         "cross-agent is on your terminal's PATH" if on_path else "cross-agent is not on your terminal's PATH",

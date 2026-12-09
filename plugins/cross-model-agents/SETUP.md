@@ -4,7 +4,7 @@ For the agent doing the setup. Walk the user through it one step at a time: run 
 
 `CA` below means the command: `cross-agent` when it is on your PATH, otherwise the full path to `bin/cross-agent` in this plugin (the setup skill gives it to you; from a clone it is `<repo>/plugins/cross-model-agents/bin/cross-agent`).
 
-Never run interactive commands yourself (`codex login`, `agy`, installers that ask questions): ask the user to run them in their own terminal, and wait for them to say it's done. After anything is installed, it may only be on the PATH of a new terminal; if a check still can't find it, ask the user to open a new terminal, or restart Claude Code.
+Never run interactive commands yourself (`codex login`, `agy`, `CA accounts --agy login`, installers that ask questions): ask the user to run them in their own terminal, and wait for them to say it's done. After anything is installed, it may only be on the PATH of a new terminal; if a check still can't find it, ask the user to open a new terminal, or restart Claude Code.
 
 ## 0. Before anything: Python
 
@@ -47,7 +47,7 @@ Ask before installing anything. Run `CA doctor` again after each fix until it sa
 ## 4. Optional parts: offer them, don't push
 
 - **More ChatGPT accounts.** Each extra account (another email, or the same email in another workspace) adds its own usage limits, and jobs move to the next account when one runs out. The user runs `CA accounts add` in their terminal, or clicks **Add account** on the page. A separate browser window opens, and they sign in there. Repeat for each account. Using several accounts must follow OpenAI's terms for their plans; all accounts share one thread store, so use only accounts that are all theirs.
-- **Antigravity (Gemini).** A second model family. The user installs the CLI: `curl -fsSL https://antigravity.google/cli/install.sh | bash` (into `~/.local/bin/agy`). Then they run `agy` once in their terminal, sign in with Google, and quit with `/exit`. `CA doctor` then shows the account. More Google accounts: `CA accounts --agy add`.
+- **Antigravity (Gemini).** A second model family. The user installs the CLI: `curl -fsSL https://antigravity.google/cli/install.sh | bash` (into `~/.local/bin/agy`). Then they sign in for cross-agent in their terminal: `CA accounts --agy login`, pick Google OAuth, sign in, paste the code the browser shows, and quit with `/exit`. This login is cross-agent's own, in its own file: the login the Antigravity app and plain `agy` share is never used, and signing out there doesn't delete it. `CA doctor` then shows the account. More Google accounts: run `CA accounts --agy login` again.
 - **The command in their own terminal.** `CA link` writes `~/.local/bin/cross-agent`. If `~/.local/bin` isn't on their PATH, it prints the line to add to their shell profile. Inside Claude Code the plugin already puts `cross-agent` on your PATH (from the next session after install).
 
 ## 5. Tell the user what they now have
@@ -67,8 +67,7 @@ Say it in a few lines, in plain words:
 | Account 1 | the user's own `~/.codex` login (or `$CODEX_HOME`) |
 | Extra Codex logins | `~/.cross-model-agents/codex/homes/<N>/auth.json`, private files; never copied |
 | Threads | Codex's own store in `~/.codex` (`sessions/`, and its database in `$CODEX_SQLITE_HOME` or `~/.codex`), shared by every account |
-| Antigravity account 1 | `agy`'s own login, in the system keychain |
-| Extra Antigravity logins | `~/.cross-model-agents/agy/<N>/` |
+| Antigravity logins | `~/.cross-model-agents/agy/<N>/`, one folder each, apart from the Antigravity app's login |
 | Antigravity approval hook | `cross-agent-approve-for-me` in `~/.gemini/config/hooks.json`, added by the first Antigravity job |
 
 Tool overrides: `CROSS_AGENT_CODEX` and `CROSS_AGENT_AGY` (binary paths), `CROSS_AGENT_SHORT_WAIT` (seconds a job waits for an account; default 600).
@@ -76,7 +75,7 @@ Tool overrides: `CROSS_AGENT_CODEX` and `CROSS_AGENT_AGY` (binary paths), `CROSS
 ## Removing it
 
 1. Stop running jobs (`CA jobs`, then `CA stop <id>`), the local page (`pkill -f "cross-agent ui"`) and any `cross-agent live` server (`CA live server-stop`).
-2. `CA accounts remove N` for each extra account, and `CA accounts --agy remove N` for extra Google accounts.
+2. `CA accounts remove N` for each extra account, and `CA accounts --agy remove N` for each Google account.
 3. `/plugin uninstall cross-model-agents`.
 4. Delete `~/.cross-model-agents` (or the `CROSS_AGENT_HOME` folder) and `~/.local/bin/cross-agent` if linked.
 5. If Antigravity jobs ran, delete the `cross-agent-approve-for-me` entry from `~/.gemini/config/hooks.json`.

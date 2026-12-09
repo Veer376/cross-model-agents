@@ -73,7 +73,7 @@ Claude ──► cross-agent start "<brief>"
 | Claude Code | to install the plugin (the `cross-agent` command also works on its own) |
 | Python 3.9+ | macOS or Linux; standard library only, nothing to `pip install` |
 | [Codex CLI](https://github.com/openai/codex) | `curl -fsSL https://chatgpt.com/codex/install.sh \| sh` (or `brew install --cask codex`, or `npm install -g @openai/codex`), signed in with a ChatGPT plan: `codex login` |
-| [Antigravity CLI](https://antigravity.google/docs/cli/getting-started) | optional, for Gemini jobs: `curl -fsSL https://antigravity.google/cli/install.sh \| bash`, then `agy` once to sign in |
+| [Antigravity CLI](https://antigravity.google/docs/cli/getting-started) | optional, for Gemini jobs: `curl -fsSL https://antigravity.google/cli/install.sh \| bash`, then `cross-agent accounts --agy login` to sign in |
 
 `cross-agent doctor` checks all of this and says the one next step for anything missing.
 
@@ -85,7 +85,7 @@ cross-agent continue <thread-id> "<prompt>"
 cross-agent review --uncommitted | --base main | --commit <sha> | "<instructions>"   # one of them
 cross-agent jobs | stop <thread-id | pid>
 cross-agent accounts [check | add | reconnect N | remove N]
-cross-agent accounts --agy [check | add | remove N]
+cross-agent accounts --agy [check | login [N] | add | remove N]
 cross-agent fast [on | off] | fast --account N on|off|default
 cross-agent ui [--port N] [--no-open] | doctor [--json] | link | --version
 cross-agent threads list|find|show|context      # find past Codex threads
@@ -98,7 +98,7 @@ Exit codes: `0` done · `3` done, the answer lists steps that need your permissi
 
 ## Privacy and accounts
 
-- Extra logins stay on your computer as private files (`0600`) and are never copied, printed or uploaded by this package. Antigravity keeps account 1 in the system keychain, as `agy` does. The package makes no network calls of its own; your briefs and the agents' work go to OpenAI or Google through their own CLIs, as with plain `codex` or `agy`.
+- Extra logins stay on your computer as private files (`0600`) and are never copied, printed or uploaded by this package. Antigravity accounts get their own login files too, apart from the login the Antigravity app uses; signing out of the app doesn't delete them. The package makes no network calls of its own; your briefs and the agents' work go to OpenAI or Google through their own CLIs, as with plain `codex` or `agy`.
 - All accounts share one thread store, so any account can read and continue any thread. Use accounts that are all yours.
 - Your own `~/.codex` login and settings are left as they are; jobs add threads to `~/.codex` like plain `codex`. State lives in `~/.cross-model-agents/` (move it with `CROSS_AGENT_HOME`).
 - Use accounts you own, within each provider's terms for your plan. Pooling is your choice and your responsibility.
@@ -106,7 +106,7 @@ Exit codes: `0` done · `3` done, the answer lists steps that need your permissi
 ## Uninstall
 
 ```
-cross-agent accounts remove N      # for each extra account (and accounts --agy remove N)
+cross-agent accounts remove N      # for each extra account (and accounts --agy remove N for each Google account)
 /plugin uninstall cross-model-agents
 rm -rf ~/.cross-model-agents ~/.local/bin/cross-agent      # or your CROSS_AGENT_HOME
 ```

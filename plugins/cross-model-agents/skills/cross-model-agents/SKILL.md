@@ -77,7 +77,7 @@ Jobs can take minutes: run them in the background and keep the thread id. `cross
 |---|---|
 | Running | every job from both providers: folder, account (Codex), age, access; expand a row for details; stop a job; copy its thread id or continue command (the copied command needs `cross-agent` on the user's PATH: `cross-agent link`) |
 | Accounts › ChatGPT | each account's usage left (5 hours, this week) and when it resets, or "can't check right now"; which is the main Codex login; running jobs; refresh; fast mode by default and per account; add an account or sign an extra one in again (a separate browser window opens for the user; account 1 signs in again with `codex login`); remove one, after a confirmation |
-| Accounts › Antigravity | each Google account's usage left in both windows, and accounts Google has disabled; adding and removing these is in the terminal (`cross-agent accounts --agy`) |
+| Accounts › Antigravity | each Google account's usage left in both windows, and accounts Google has disabled; adding and removing these is in the terminal (`cross-agent accounts --agy login`, `remove N`) |
 
 Light and dark follow the system, with a switch in the corner.
 
@@ -85,7 +85,7 @@ It answers only this computer: requests need the token in the page and a `127.0.
 
 ## Accounts
 
-Account 1 is the user's own Codex login (`~/.codex`). More ChatGPT accounts (another email, or the same email in another workspace) make the pool larger: `cross-agent accounts add` opens a sign-in in the browser. Antigravity uses the Google account `agy` is signed in to; more with `cross-agent accounts --agy add`. Never copy or print login files. Add, remove or reconnect accounts only when the user asks: [accounts.md](references/accounts.md).
+Account 1 is the user's own Codex login (`~/.codex`). More ChatGPT accounts (another email, or the same email in another workspace) make the pool larger: `cross-agent accounts add` opens a sign-in in the browser. Antigravity runs on cross-agent's own Google sign-ins, apart from the Antigravity app's login; the user adds one with `cross-agent accounts --agy login` in their terminal. Never copy or print login files. Add, remove or reconnect accounts only when the user asks: [accounts.md](references/accounts.md).
 
 ## References
 

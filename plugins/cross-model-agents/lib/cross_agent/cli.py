@@ -8,7 +8,7 @@ your ChatGPT accounts (the default), or Antigravity (Google Gemini) with --provi
     cross-agent jobs [--json]                       running jobs: thread, account, folder, access
     cross-agent stop <thread-id|pid>                end a running job like Ctrl-C; the thread is kept
     cross-agent accounts [check|add|reconnect N|remove N|--json]   Codex accounts and their usage
-    cross-agent accounts --agy [check|add|remove N|login N]       Antigravity accounts
+    cross-agent accounts --agy [check|login [N]|add|remove N]     Antigravity accounts
     cross-agent fast [on|off] | fast --account N on|off|default    fast mode for Codex jobs
     cross-agent ui [--port 47613] [--no-open]       a local page: jobs, accounts, fast mode
     cross-agent threads list|find|show|resolve|context    find and recover past Codex threads

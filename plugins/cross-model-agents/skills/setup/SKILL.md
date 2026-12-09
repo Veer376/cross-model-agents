@@ -9,7 +9,7 @@ This plugin is installed at `${CLAUDE_PLUGIN_ROOT}`.
 
 1. Read `${CLAUDE_PLUGIN_ROOT}/SETUP.md` and follow it from step 0.
 2. Where it says `CA`, run `cross-agent` if it is on your PATH, else `"${CLAUDE_PLUGIN_ROOT}/bin/cross-agent"`.
-3. Work with the user one step at a time. Run every check yourself, and ask them only to install things or sign in. Never run interactive commands (`codex login`, `agy`) from your own shell: ask the user to run them in their terminal, and wait.
+3. Work with the user one step at a time. Run every check yourself, and ask them only to install things or sign in. Never run interactive commands (`codex login`, `agy`, `cross-agent accounts --agy login`) from your own shell: ask the user to run them in their terminal, and wait.
 4. Finish with step 5 of SETUP.md: a few plain lines on what they can now ask you to do.
 
 $ARGUMENTS

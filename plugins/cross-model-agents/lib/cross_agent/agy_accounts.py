@@ -1,17 +1,18 @@
-"""Antigravity accounts: the Google login agy already has, plus extra ones.
+"""Antigravity accounts for cross-agent: its own Google sign-ins, apart from yours.
 
     cross-agent accounts --agy                 every account: email, usage left, when checked
     cross-agent accounts --agy check           check usage on every account now (~10 s)
-    cross-agent accounts --agy add             sign in one more Google account (a browser window opens)
-    cross-agent accounts --agy remove N        sign account N out here and set its folder aside
-    cross-agent accounts --agy login N         sign account N in by hand, in this terminal
+    cross-agent accounts --agy login [N]       sign in one more account (or account N again) on agy's own screen
+    cross-agent accounts --agy add             the same, with this command relaying the sign-in code
+    cross-agent accounts --agy remove N        sign account N out of cross-agent and set its folder aside
 
-agy keeps one login per Mac user, in the Keychain, with no switch for another.
-With AGY_CLI_FORCE_FILE_TOKEN_STORAGE set it keeps the login in a file under
-$HOME/.gemini instead, so each extra account runs agy with its own HOME:
+agy keeps one login per user, in the Keychain, and the Antigravity app and plain
+`agy` share it: signing out there signs out everything that uses it. So
+cross-agent never uses that login. With AGY_CLI_FORCE_FILE_TOKEN_STORAGE set
+agy keeps the login in a file under $HOME/.gemini instead, and every account
+here runs agy with its own HOME and login file, which signing out of the app doesn't delete:
 
-    account 1   your home; login in the Keychain (the one plain `agy` uses)
-    account 2   ~/.cross-model-agents/agy/2/    HOME for agy on this account
+    account N   ~/.cross-model-agents/agy/N/    HOME for agy on this account
                  ├─ .gemini/
                  │   ├─ config → ~/.gemini/config     shared: settings, skills, plugins, hooks
                  │   └─ antigravity-cli/               its own: login, logs, caches
@@ -72,7 +73,7 @@ SCREEN_NOISE = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07|\s")  # t
 
 # Homes ------------------------------------------------------------------------
 def home(number: int) -> Path:
-    return REAL_HOME if number == 1 else POOL / str(number)
+    return POOL / str(number)
 
 
 def prepare_home(number: int) -> Path:
@@ -88,6 +89,7 @@ def prepare_home(number: int) -> Path:
         if link.is_symlink() and not link.exists():
             link.unlink()
     config = target / ".gemini/config"
+    (REAL_HOME / ".gemini/config").mkdir(parents=True, exist_ok=True)  # agy may never have run here
     if not config.exists() and not config.is_symlink():
         config.symlink_to(REAL_HOME / ".gemini/config")
     for name in SHARED:
@@ -121,18 +123,15 @@ def discard_home(target: Path) -> None:
 
 
 def environment(number: int) -> dict[str, str]:
-    """The environment agy runs with on account N."""
-    if number == 1:
-        return dict(os.environ)
+    """The environment agy runs with on account N: its own HOME and login file, never the Keychain login."""
     return dict(os.environ, HOME=str(prepare_home(number)), AGY_CLI_FORCE_FILE_TOKEN_STORAGE="1")
 
 
 def signed_in() -> list[int]:
-    """Account 1 whenever agy is installed, then every extra account with a login file."""
+    """Every account with a login file in its own folder."""
     if not Path(AGY).exists():
         return []
-    extra = [int(path.name) for path in POOL.glob("[0-9]*") if path.name.isdigit() and (path / TOKEN).exists()]
-    return [1, *sorted(extra)]
+    return sorted(int(path.name) for path in POOL.glob("[0-9]*") if path.name.isdigit() and (path / TOKEN).exists())
 
 
 # Usage ------------------------------------------------------------------------
@@ -145,9 +144,12 @@ def load() -> dict[str, dict]:
 
 
 def save(entries: dict[str, dict]) -> None:
-    """Merges fresh entries into the cache and drops accounts that are no longer signed in."""
+    """Merges fresh entries into the cache, field by field, and drops accounts that are no longer
+    signed in. A usage check leaves out "disabled", so one that started before a job marked the
+    account disabled can't undo the mark."""
     current = {str(number) for number in signed_in()}
-    cache = {key: value for key, value in {**load(), **entries}.items() if key in current}
+    old = load()
+    cache = {key: {**old.get(key, {}), **entries.get(key, {})} for key in {*old, *entries} if key in current}
     POOL.mkdir(parents=True, exist_ok=True)
     handle, temporary = tempfile.mkstemp(dir=POOL, prefix=".usage.", suffix=".json")
     with os.fdopen(handle, "w") as out:
@@ -173,8 +175,7 @@ def check(number: int) -> dict:
     """One `agy usage` on account N: windows left, email, or the reason it failed."""
     started = time.time()
     previous = load().get(str(number)) or {}
-    entry = {"checkedAt": int(started), "windows": [], "error": None, "email": previous.get("email"),
-             "disabled": previous.get("disabled")}
+    entry = {"checkedAt": int(started), "windows": [], "error": None, "email": previous.get("email")}
     try:
         done = subprocess.run([AGY, "usage"], env=environment(number), cwd=str(home(number)),
                               stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
@@ -246,8 +247,9 @@ def label(number: int) -> str:
 
 # Adding and removing ----------------------------------------------------------------
 def next_number() -> int:
-    taken = [int(path.name) for path in POOL.glob("[0-9]*") if path.name.isdigit()]
-    return max([1, *taken]) + 1
+    """The lowest number with no folder."""
+    taken = {int(path.name) for path in POOL.glob("[0-9]*") if path.name.isdigit()}
+    return next(number for number in range(1, len(taken) + 2) if number not in taken)
 
 
 def add(code: Callable[[], str | None], asked: Callable[[], None],
@@ -280,6 +282,7 @@ def add(code: Callable[[], str | None], asked: Callable[[], None],
 def signed_in_account(code: Callable[[], str | None], asked: Callable[[], None], timeout: int) -> tuple[bool, str]:
     """add() once it holds the sign-in lock."""
     number = next_number()
+    save({})  # forget whatever an earlier account with this number left in the cache
     target = prepare_home(number)
     started = time.time()
     pid, terminal = pty.fork()
@@ -327,13 +330,19 @@ def signed_in_account(code: Callable[[], str | None], asked: Callable[[], None],
             discard_home(target)  # also when interrupted
     if not (target / TOKEN).exists():
         return False, "The sign-in didn't finish" + ("" if chose else " (agy didn't show its sign-in screen)")
+    return signed_in_now(number, new=True)
+
+
+def signed_in_now(number: int, new: bool) -> tuple[bool, str]:
+    """After a sign-in: checks the account, and drops a new one whose Google account is already here."""
     entry = check(number)
-    duplicate = next((n for n, other in load().items() if other.get("email") and other.get("email") == entry["email"]), None)
-    if duplicate:
-        discard_home(target)
+    duplicate = next((n for n, other in load().items()
+                      if n != str(number) and other.get("email") and other.get("email") == entry["email"]), None)
+    if new and duplicate:
+        discard_home(home(number))
         return False, f"{entry['email']} is already account {duplicate}; nothing was added"
     save({str(number): entry})
-    return True, f"Account {number} added: {entry['email'] or 'signed in'}"
+    return True, f"Account {number} {'added' if new else 'signed in'}: {entry['email'] or 'signed in'}"
 
 
 def running_on(number: int) -> int:
@@ -349,9 +358,8 @@ def running_on(number: int) -> int:
 
 
 def remove(number: int) -> tuple[bool, str]:
-    """Deletes account N's login file and moves its folder (conversations, logs) aside."""
-    if number < 2:
-        return False, "Account 1 is the login plain agy uses; it can't be removed here"
+    """Deletes account N's login file and moves its folder (logs, caches) aside. Only cross-agent's
+    copy of the login goes: the Antigravity app and plain agy stay signed in."""
     target = home(number)
     if target.is_symlink() or POOL.is_symlink() or target.resolve().parent != POOL.resolve() \
             or not (target / TOKEN).is_file() or (target / TOKEN).is_symlink():
@@ -373,6 +381,8 @@ def when(stamp: str) -> str:
 
 def show() -> int:
     cache = load()
+    if not signed_in():
+        print("  No Antigravity account is signed in for cross-agent. Add one: cross-agent accounts --agy login")
     for number in signed_in():
         entry = cache.get(str(number)) or {}
         windows = ", ".join(f"{window['name']} {window['left']}% left (resets {when(window.get('resets'))})"
@@ -384,15 +394,33 @@ def show() -> int:
     return 0
 
 
-def login(number: int) -> int:
-    if number < 2:
-        print("Account 1 is the login plain `agy` uses; sign it in by running `agy`.", file=sys.stderr)
-        return 2
-    env = environment(number)
-    os.chdir(env["HOME"])
-    print(f"Signing in Antigravity account {number}. Pick Google OAuth, sign in with the Google account to add,"
-          " then quit agy (/exit).", flush=True)
-    os.execve(AGY, [AGY], env)
+def login(number: int | None) -> int:
+    """Runs agy's own sign-in screen in this terminal on account N (a new account when N is None)."""
+    POOL.mkdir(parents=True, exist_ok=True)
+    with open(POOL / ".add.lock", "w") as gate:
+        try:
+            fcntl.flock(gate, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("cross-agent: another Antigravity sign-in is already open; finish that one first", file=sys.stderr)
+            return 1
+        number = number or next_number()
+        new = not (home(number) / TOKEN).exists()
+        if new:
+            save({})  # forget whatever an earlier account with this number left in the cache
+        env = environment(number)
+        print(f"Signing in Antigravity account {number}. Pick Google OAuth, sign in with the Google account "
+              "to use, paste the code the browser shows, then quit agy with /exit.", flush=True)
+        try:
+            subprocess.run([AGY], env=env, cwd=env["HOME"])
+        finally:
+            if new and not (home(number) / TOKEN).exists():
+                discard_home(home(number))  # also when interrupted
+        if not (home(number) / TOKEN).exists():
+            print("cross-agent: the sign-in didn't finish; nothing was added", file=sys.stderr)
+            return 1
+        ok, message = signed_in_now(number, new)
+    print(message if ok else f"cross-agent: {message}", file=sys.stdout if ok else sys.stderr)
+    return 0 if ok else 1
 
 
 def main(argv: list[str]) -> int:
@@ -417,13 +445,15 @@ def main(argv: list[str]) -> int:
         ok, message = add(typed, asked)
         print(message if ok else f"cross-agent: {message}", file=sys.stdout if ok else sys.stderr)
         return 0 if ok else 1
-    if len(argv) == 2 and argv[0] in ("remove", "login") and argv[1].isdigit():
+    if argv == ["login"]:
+        return login(None)
+    if len(argv) == 2 and argv[0] in ("remove", "login") and argv[1].isdigit() and int(argv[1]) >= 1:
         if argv[0] == "login":
             return login(int(argv[1]))
         ok, message = remove(int(argv[1]))
         print(message if ok else f"cross-agent: {message}", file=sys.stdout if ok else sys.stderr)
         return 0 if ok else 1
-    print("Usage: cross-agent accounts --agy [check | add | remove N | login N]", file=sys.stderr)
+    print("Usage: cross-agent accounts --agy [check | login [N] | add | remove N]", file=sys.stderr)
     return 2
 
 

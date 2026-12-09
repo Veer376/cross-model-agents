@@ -284,7 +284,8 @@ def main(argv: list[str]) -> int:
     tried: set[int] = set()
     number = invocation.account or agy_accounts.pick()
     if number is None:
-        raise fail("no Antigravity account is signed in; run `agy` to sign in")
+        raise fail("no usable Antigravity account (none signed in, or Google disabled them); "
+                   "the user signs one in with `cross-agent accounts --agy login`")
     while True:
         tried.add(number)
         attempt = run(invocation, number, caught)

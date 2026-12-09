@@ -74,19 +74,18 @@ It deletes that account's login and folder here; the user would have to sign in 
 
 ## Antigravity accounts
 
-**Account 1** is the Google account plain `agy` is signed in to, kept in agy's own Keychain login; sign it in by running `agy`. It is never removed here.
-
-**Accounts 2, 3, …** live in `~/.cross-model-agents/agy/<N>/`, each with its own login file and shared agy settings and conversations, so any account can continue any thread.
+Every Antigravity account is cross-agent's own sign-in, in `~/.cross-model-agents/agy/<N>/` with its own login file and shared agy settings and conversations, so any account can continue any thread. The login the Antigravity app and plain `agy` share is never used: signing out there doesn't delete these files, and removing one here leaves the app signed in.
 
 ```bash
 cross-agent accounts --agy            # every account: email, usage left in both windows, when checked
 cross-agent accounts --agy check      # check every account's usage now (~10 s)
-cross-agent accounts --agy add        # sign in one more Google account
-cross-agent accounts --agy remove N   # sign account N out here; its folder is set aside
-cross-agent accounts --agy login N    # sign account N in again by hand, in a terminal
+cross-agent accounts --agy login     # sign in one more Google account on agy's own screen
+cross-agent accounts --agy login N   # sign account N in again
+cross-agent accounts --agy add       # the same as login, with the command relaying the code
+cross-agent accounts --agy remove N  # sign account N out of cross-agent; its folder is set aside
 ```
 
-`add` opens a browser sign-in page and waits up to seven minutes. At the end the page shows an authorization code: the command asks for it, and the user pastes it into the command and presses Enter. So `add` and `login N` must run where the user can type, such as their own terminal; the local page shows Antigravity accounts but cannot add or remove them.
+`login` runs agy's own sign-in screen: the user picks Google OAuth, signs in on the browser page, pastes the code it shows and quits with `/exit`. `add` does the same but asks for the code itself, and waits up to seven minutes. Both must run where the user can type, such as their own terminal; the local page shows Antigravity accounts but cannot add or remove them.
 
 A job starts on the account with the most room (or on `--account N`, a number) and moves to another at a limit, like Codex, but does not wait for one to free up. When Google disables Antigravity on an account, the job says so and later jobs skip it.
 
@@ -94,7 +93,7 @@ A job starts on the account with the most room (or on `--account N`, a number) a
 
 - Never copy, print or edit login files (`auth.json`, agy's token file). They are private files (`auth.json` is 0600) and never copied between accounts: each login has exactly one copy, because a copy makes the next token renewal sign one of them out.
 - Add, remove or reconnect an account only when the user asks about that account.
-- Account 1 on either provider is the user's own login: leave it alone.
+- Codex account 1 is the user's own login: leave it alone.
 
 ## Troubleshooting
 
